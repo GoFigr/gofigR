@@ -19,6 +19,8 @@
   warning and Clean Room was switched off.
 * The Clean Room gadget works on R older than 4.4 (it used `%||%`, which base
   R only has from 4.4).
+* `ggplot2` moved from `Suggests` to `Imports` (it is needed to publish any
+  figure); `utils`, `grDevices` and `tools` are declared in `Imports`.
 * `openxlsx` is declared in `Suggests`; `read.xlsx()` says so when it is not
   installed.
 * `publish()` attaches the plot object to the revision as an RDS file again;
