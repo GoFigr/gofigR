@@ -454,7 +454,7 @@ param_to_shiny_input <- function(ns, name, desc) {
 
   switch(desc$widget,
     slider = {
-      step <- desc$step %||% if (desc$type == "integer") 1L else 0.1
+      step <- default_if_null(desc$step, if (desc$type == "integer") 1L else 0.1)
       shiny::sliderInput(input_id, label,
                          min = desc$min, max = desc$max,
                          step = step, value = desc$default)
@@ -499,7 +499,7 @@ run_reproducible_gadget <- function(fn, descriptors, resolved_params,
     "))),
     shiny::sidebarLayout(
       shiny::sidebarPanel(width = 3,
-        shiny::h5(context$name %||% "Clean Room"),
+        shiny::h5(default_if_null(context$name, "Clean Room")),
         shiny::hr(),
         lapply(names(interactive_params), function(nm) {
           param_to_shiny_input(identity, nm, interactive_params[[nm]])
@@ -587,8 +587,9 @@ run_reproducible_gadget <- function(fn, descriptors, resolved_params,
         shiny::div(style = "margin: 10px;",
           shiny::tags$a(
             paste0("View on GoFigr: ",
-                   rev$figure_metadata$name %||% context$name %||% "Figure",
-                   " #", (rev$revision_index %||% 0) + 1),
+                   default_if_null(rev$figure_metadata$name,
+                                   default_if_null(context$name, "Figure")),
+                   " #", default_if_null(rev$revision_index, 0) + 1),
             href = url, target = "_blank"
           )
         ),

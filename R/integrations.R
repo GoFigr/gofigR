@@ -1010,7 +1010,13 @@ read_delim <- wrap_reader(readr::read_delim)
 #'
 #' @returns data frame
 #' @export
-read.xlsx <- wrap_reader(openxlsx::read.xlsx)
+read.xlsx <- function(path, ...) {
+  if(!requireNamespace("openxlsx", quietly=TRUE)) {
+    stop("read.xlsx() needs the 'openxlsx' package. ",
+         "Install it with install.packages('openxlsx').", call.=FALSE)
+  }
+  openxlsx::read.xlsx(sync_file(path), ...)
+}
 
 
 #' Enables GoFigr in the current R/Rmd file.

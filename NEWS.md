@@ -17,6 +17,10 @@
 * `nanoparquet` is now installed with the package (moved from `Suggests` to
   `Imports`). Without it, `publish()` skipped the figure's data frame with a
   warning and Clean Room was switched off.
+* The Clean Room gadget works on R older than 4.4 (it used `%||%`, which base
+  R only has from 4.4).
+* `openxlsx` is declared in `Suggests`; `read.xlsx()` says so when it is not
+  installed.
 * `publish()` attaches the plot object to the revision as an RDS file again;
   2.0.x had stopped doing so by mistake.
 
