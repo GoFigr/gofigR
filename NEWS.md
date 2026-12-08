@@ -14,6 +14,9 @@
 * `GF_API_KEY`, `GF_URL` and the other environment variables now work without
   a config file.
 * The `scriptName` package is no longer required.
+* `nanoparquet` is now installed with the package (moved from `Suggests` to
+  `Imports`). Without it, `publish()` skipped the figure's data frame with a
+  warning and Clean Room was switched off.
 * `publish()` attaches the plot object to the revision as an RDS file again;
   2.0.x had stopped doing so by mistake.
 
