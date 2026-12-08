@@ -16,9 +16,11 @@ jobs:
     name: Build and Test
     runs-on: ubuntu-latest
     container:
-      # Use Rocker verse image with R 4.3, LaTeX, and many system dependencies pre-installed
-      # This avoids having to install all the system libraries separately
-      image: rocker/verse:4.3
+      # Rocker verse image: R, LaTeX and many system dependencies pre-installed,
+      # which avoids installing the system libraries separately. The 4.6 tag
+      # follows 4.6.x patch releases; bump it when a new minor version of R
+      # comes out.
+      image: rocker/verse:4.6
     
     steps:
       - name: Checkout code
@@ -32,8 +34,11 @@ jobs:
 
       - name: Configure R repositories
         run: |
-          # Use public RSPM for binary packages
-          echo 'options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/jammy/latest"))' >> ~/.Rprofile
+          # Posit Package Manager serves pre-built binaries per Ubuntu release,
+          # so the URL has to name the image's release (noble, jammy, ...).
+          . /etc/os-release
+          echo "options(repos = c(CRAN = \"https://packagemanager.posit.co/cran/__linux__/${VERSION_CODENAME}/latest\"))" >> ~/.Rprofile
+          cat ~/.Rprofile
 
       - name: Install missing system dependencies
         run: |
@@ -45,7 +50,7 @@ jobs:
 
       - name: Install R dependencies
         run: |
-          # Current build tools (the image's own are pinned to an old snapshot).
+          # Current build tools.
           Rscript -e "install.packages(c('roxygen2', 'devtools', 'testthat'), quiet = TRUE, Ncpus = parallel::detectCores())" \
             2>&1 | tail -50
           # What DESCRIPTION names (including Suggests, needed for the tests)

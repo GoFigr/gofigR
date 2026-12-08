@@ -6,9 +6,9 @@
 #   Rscript .github/install_deps.R [--dry-run] [--upgrade] [extra packages...]
 #
 # --upgrade also brings every needed package up to the repository's version.
-# CI uses it: its image ships packages from an old snapshot, and a newly
+# CI uses it: its image ships packages as of the day it was built, and a newly
 # installed package can require a newer version of one that is already there
-# (cowplot 1.2.0 would not load against the image's ggplot2).
+# (cowplot 1.2.0 would not load against the R 4.3 image's ggplot2).
 #
 # Why not remotes::install_deps(dependencies = TRUE): remotes passes "Suggests"
 # on to install.packages(), which then follows Suggests recursively. For
