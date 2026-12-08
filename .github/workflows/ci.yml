@@ -51,7 +51,7 @@ jobs:
           # What DESCRIPTION names (including Suggests, needed for the tests)
           # and the hard dependencies beneath it; see the script for why this
           # is not remotes::install_deps().
-          Rscript .github/install_deps.R
+          Rscript .github/install_deps.R --upgrade
 
       - name: Build package (Step 1)
         run: |
