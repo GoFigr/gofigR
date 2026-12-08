@@ -48,6 +48,12 @@ jobs:
             libharfbuzz-dev \
             libfribidi-dev || true
 
+      - name: Install missing LaTeX packages
+        run: |
+          # R CMD check builds the PDF manual; since R 4.6 its Rd.sty needs
+          # amsfonts, which the image's TeX Live does not include.
+          tlmgr install amsfonts
+
       - name: Install R dependencies
         run: |
           # Current build tools.
