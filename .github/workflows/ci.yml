@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main, master, develop]
 
+# A newer push to the same branch or pull request replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     name: Build and Test
@@ -30,17 +35,6 @@ jobs:
           # Use public RSPM for binary packages
           echo 'options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/jammy/latest"))' >> ~/.Rprofile
 
-      - name: Cache R packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.R/library
-            ~/.R/Microsoft*
-            ~/.R/renv
-          key: ${{ runner.os }}-r-${{ hashFiles('DESCRIPTION') }}
-          restore-keys: |
-            ${{ runner.os }}-r-
-
       - name: Install missing system dependencies
         run: |
           # Rocker verse already has most dependencies, install any missing ones
@@ -51,14 +45,13 @@ jobs:
 
       - name: Install R dependencies
         run: |
-          # Use parallel compilation and show only last 50 lines of output to reduce log size
-          Rscript -e "options(Ncpus = parallel::detectCores())" \
-            -e "install.packages(c('remotes', 'roxygen2', 'devtools', 'testthat'), repos = getOption('repos'), quiet = TRUE, Ncpus = parallel::detectCores())" \
+          # Current build tools (the image's own are pinned to an old snapshot).
+          Rscript -e "install.packages(c('roxygen2', 'devtools', 'testthat'), quiet = TRUE, Ncpus = parallel::detectCores())" \
             2>&1 | tail -50
-          # Install all dependencies including Suggests (needed for tests, e.g. torchvision)
-          Rscript -e "options(Ncpus = parallel::detectCores())" \
-            -e "remotes::install_deps(dependencies = c('Depends', 'Imports', 'LinkingTo', 'Suggests'), repos = getOption('repos'), quiet = TRUE, upgrade = 'never', Ncpus = parallel::detectCores())" \
-            2>&1 | tail -50
+          # What DESCRIPTION names (including Suggests, needed for the tests)
+          # and the hard dependencies beneath it; see the script for why this
+          # is not remotes::install_deps().
+          Rscript .github/install_deps.R
 
       - name: Build package (Step 1)
         run: |
