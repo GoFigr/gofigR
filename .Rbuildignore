@@ -2,8 +2,8 @@
 ^\.Rproj\.user$
 ^example\.*R
 examples/*
-.*[Rr][Dd][Ss]
-.*[Rr][Dd][Aa]
+\.[Rr][Dd][Ss]$
+\.[Rr][Dd][Aa]$
 .*\.png
 ^cran-comments\.md$
 gofigR.*\.tar.gz
@@ -16,3 +16,5 @@ MANIFEST.txt
 ^\.claude$
 ^\.github$
 ^CLAUDE\.md$
+^tests/testthat/testdata/.*\.(html|log)$
+^tests/testthat/(testdata/)?test_data\.txt$
