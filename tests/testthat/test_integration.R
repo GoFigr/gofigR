@@ -55,6 +55,34 @@ cleanup <- function(analysis_name) {
   return()
 }
 
+# Attached data is stored by the server in the background: a revision reports
+# is_processing until that is done, and lists no data before then.
+wait_for_processing <- function(analysis_name, timeout=180) {
+  gf <- gofigr_client()
+  ana <- purrr::detect(list_analyses(gf), function(ana) {ana$name == analysis_name})
+  if(is.null(ana)) {
+    stop(paste0("Test analysis not found: ", analysis_name))
+  }
+
+  deadline <- Sys.time() + timeout
+  repeat {
+    ana <- get_analysis(gf, ana$api_id)
+    pending <- sum(unlist(lapply(ana$figures, function(fig) {
+      fig <- get_figure(gf, fig$api_id)
+      lapply(fig$revisions, function(rev) {
+        isTRUE(get_revision(gf, rev$api_id)$is_processing)
+      })
+    })))
+
+    if(pending == 0) {
+      return(invisible(TRUE))
+    } else if(Sys.time() > deadline) {
+      stop(paste0(pending, " revision(s) still processing after ", timeout, "s"))
+    }
+    Sys.sleep(2)
+  }
+}
+
 download_images <- function(analysis_name, out_dir) {
   gf <- gofigr_client()
   ana <- purrr::detect(list_analyses(gf), function(ana) {ana$name == analysis_name})
@@ -108,6 +136,7 @@ check_revisions <- function(analysis_name) {
       testthat::expect_gte(length(rev$data), 1)
 
       dtypes <- unique(lapply(rev$data, function(datum) {datum$type}))
+      # "file" is the plot object, attached as RDS
       testthat::expect_contains(dtypes, c("image", "file", "code", "text"))
 
       lapply(rev$data, function(datum) {
@@ -190,6 +219,9 @@ compare_html_images <- function(model, reference_path, html_path, tmp_dir) {
     img %>% magick::image_crop(paste0(magick::image_info(.)$width,
                                       "x",
                                       magick::image_info(.)$height - 200, "+0+0")) %>%
+    # A black-and-white plot is written back as a grayscale PNG; its RGB colour
+    # profile would then be invalid and the file could not be read again.
+    magick::image_strip() %>%
     magick::image_write(path = img_path)
     magick::image_destroy(img)
 
@@ -264,6 +296,7 @@ test_that("We correctly capture plots from knitr", {
     # Assert that the report was created
     testthat::expect_true(file.exists(output_report))
 
+    wait_for_processing(analysis_name)
     download_images(analysis_name, tmp_dir)
 
     check_revisions(analysis_name)
@@ -323,6 +356,7 @@ test_that("We correctly capture plots from scripts", {
 
   system2(rscript_path, args = script_path)
 
+  wait_for_processing(analysis_name)
   download_images(analysis_name, tmp_dir)
   check_revisions(analysis_name)
   compare_images(model,

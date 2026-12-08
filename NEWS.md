@@ -1,4 +1,4 @@
-# gofigR (development version)
+# gofigR 2.1.0
 
 * Jupyter (IRkernel) support: `enable(auto_publish = TRUE)` hooks the kernel's
   display so every plot a cell shows is published, and published figures are
@@ -7,6 +7,38 @@
   widget in notebooks.
 * `use_asset()`: materialize a GoFigr asset revision in the working directory
   and link it to figures published afterwards.
+* The config file location is now resolved when it is needed
+  (`default_config_path()`) instead of when the package was installed, which
+  pointed binary installs at the wrong home directory. `CONFIG_PATH` is
+  deprecated.
+* `GF_API_KEY`, `GF_URL` and the other environment variables now work without
+  a config file.
+* The `scriptName` package is no longer required.
+* `publish()` attaches the plot object to the revision as an RDS file again;
+  2.0.x had stopped doing so by mistake.
+
+# gofigR 2.0.2
+
+* Watermarks use the short redirect URL; other links keep the full app URL.
+* `sync_file()` no longer reports a hash mismatch for gzip-compressed files
+  such as RDS.
+* An API key limited to one workspace selects that workspace automatically.
+
+# gofigR 2.0.0
+
+* Clean Room: `reproducible()` records a function together with its
+  parameters, data and packages so a figure can be re-run later. Parameters
+  can be declared with `slider()`, `dropdown()`, `checkbox()`, `text_input()`
+  and `static()`, and explored in an interactive gadget.
+* `gfconfig()` signs in through the browser (device authorization) instead of
+  asking for a password.
+* Short revision IDs for more compact QR codes.
+* `auto_assign` in `enable()` and `publish()`: let the server assign a
+  revision to a figure by image content.
+* Analysis-scoped assets.
+* Git state and other execution details are recorded as revision metadata.
+* New helpers `get_app_url()`, `get_app_short_url()`, `server_info()` and
+  `list_sessions()`.
 
 # gofigR 0.2.1
 

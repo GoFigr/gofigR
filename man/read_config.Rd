@@ -11,7 +11,9 @@ read_config(path = NULL)
 \item{path}{path to the config file, default find_config()}
 }
 \value{
-parsed configuration or empty list if not available
+parsed configuration, with the environment variables GF_USERNAME,
+  GF_PASSWORD, GF_API_KEY, GF_WORKSPACE and GF_URL taking priority over the
+  file. An empty list if there is neither a file nor any of those variables.
 }
 \description{
 * GF_USERNAME or config["username"]

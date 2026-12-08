@@ -481,6 +481,8 @@ param_to_shiny_input <- function(ns, name, desc) {
 #' @param clean_env the clean execution environment
 #' @param context the clean room context
 #' @param viewer Shiny viewer function, or NULL for default dialogViewer
+#'
+#' @return the value the gadget returns when it is closed
 run_reproducible_gadget <- function(fn, descriptors, resolved_params,
                                     packages, clean_env, context,
                                     viewer = NULL) {

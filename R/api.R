@@ -41,15 +41,33 @@ get_app_short_url <- function(client = NULL) {
   gsub("api\\.", "", base)
 }
 
-#' Default path to the config file
+#' Default path to the config file, as it was when the package was installed.
+#'
+#' Deprecated: this value is fixed at installation time, so in a package
+#' installed from a binary, or by a different user, it points at the wrong
+#' home directory. Use \code{\link{default_config_path}} instead.
 #'
 #' @return file path
 #' @export
 CONFIG_PATH = file.path(path.expand('~'), ".gofigr")
 
+CONFIG_ENV_VARS <- c("GF_USERNAME", "GF_PASSWORD", "GF_API_KEY", "GF_WORKSPACE", "GF_URL")
+
+#' Default path to the config file: .gofigr in the current user's home
+#' directory.
+#'
+#' @return file path
+#' @export
+#'
+#' @examples
+#' default_config_path()
+default_config_path <- function() {
+  file.path(path.expand('~'), ".gofigr")
+}
+
 #' Finds the .gofigr config file in current directory or any of the
 #' parent directories. If the file cannot be found, will also check
-#' CONFIG_PATH.
+#' default_config_path().
 #'
 #' @param start_dir top-level directory where to start looking. getwd()
 #'  by default.
@@ -66,8 +84,8 @@ find_config <- function(start_dir=NULL) {
     return(current)
   } else if(dirname(start_dir) != start_dir) {
     return(find_config(dirname(start_dir)))
-  } else if (!is.null(CONFIG_PATH) && file.exists(CONFIG_PATH)) {
-    return(CONFIG_PATH)
+  } else if (file.exists(default_config_path())) {
+    return(default_config_path())
   } else {
     return(NULL)
   }
@@ -84,32 +102,40 @@ find_config <- function(start_dir=NULL) {
 #'
 #' @param path path to the config file, default find_config()
 #'
-#' @return parsed configuration or empty list if not available
+#' @return parsed configuration, with the environment variables GF_USERNAME,
+#'   GF_PASSWORD, GF_API_KEY, GF_WORKSPACE and GF_URL taking priority over the
+#'   file. An empty list if there is neither a file nor any of those variables.
 #' @export
 read_config <- function(path=NULL) {
   if(is.null(path)) {
     path <- find_config()
   }
 
-  if(is.null(path) || !file.exists(path)) {
+  data <- list()
+  if(!is.null(path) && file.exists(path)) {
+    data <- tryCatch({
+      jsonlite::fromJSON(file(path))
+    }, error=function(err) {
+      warning(paste0("WARNING: Configuration ", path, " cannot be read: ", err, "\n"))
+      return(NULL)
+    })
+
+    if(is.null(data)) {
+      return(list())
+    }
+  } else if(!any(nzchar(Sys.getenv(CONFIG_ENV_VARS)))) {
+    # No config file and nothing in the environment: not configured
     return(list())
   }
 
-  tryCatch({
-    data <- jsonlite::fromJSON(file(path))
-
-    # Prioritize environment variables
-    data$username <- Sys.getenv("GF_USERNAME", unset=default_if_null(data$username, ""))
-    data$password <- Sys.getenv("GF_PASSWORD", unset=default_if_null(data$password, ""))
-    data$api_key <- Sys.getenv("GF_API_KEY", unset=default_if_null(data$api_key, ""))
-    data$workspace <- Sys.getenv("GF_WORKSPACE", unset=default_if_null(data$workspace, ""))
-    data$url <- Sys.getenv("GF_URL", unset=default_if_null(data$url, API_URL))
+  # Environment variables take priority, and work without a config file
+  data$username <- Sys.getenv("GF_USERNAME", unset=default_if_null(data$username, ""))
+  data$password <- Sys.getenv("GF_PASSWORD", unset=default_if_null(data$password, ""))
+  data$api_key <- Sys.getenv("GF_API_KEY", unset=default_if_null(data$api_key, ""))
+  data$workspace <- Sys.getenv("GF_WORKSPACE", unset=default_if_null(data$workspace, ""))
+  data$url <- Sys.getenv("GF_URL", unset=default_if_null(data$url, API_URL))
 
   return(data)
-  }, error=function(err) {
-    warning(paste0("WARNING: Configuration ", path, " cannot be read: ", err, "\n"))
-    return(list())
-  })
 }
 
 #' Returns a default value if argument is null or empty

@@ -553,3 +553,54 @@ test_that("infer_workspace errors when multiple workspaces are accessible and no
   gf <- list(workspace = NULL)
   expect_error(infer_workspace(gf), "no default workspace available")
 })
+
+
+test_that("default_config_path follows the current home directory", {
+  skip_on_os("windows")  # path.expand does not use HOME there
+  home <- withr::local_tempdir()
+  withr::local_envvar(HOME = home)
+  expect_equal(default_config_path(), file.path(home, ".gofigr"))
+})
+
+test_that("read_config uses environment variables when there is no config file", {
+  withr::local_envvar(GF_API_KEY = "key-from-env", GF_URL = "https://example.test",
+                      GF_USERNAME = NA, GF_PASSWORD = NA, GF_WORKSPACE = NA)
+  config <- read_config(path = file.path(withr::local_tempdir(), "missing"))
+  expect_equal(config$api_key, "key-from-env")
+  expect_equal(config$url, "https://example.test")
+  expect_equal(config$workspace, "")
+})
+
+test_that("read_config is empty with no config file and no environment variables", {
+  withr::local_envvar(GF_API_KEY = NA, GF_URL = NA, GF_USERNAME = NA, GF_PASSWORD = NA, GF_WORKSPACE = NA)
+  expect_length(read_config(path = file.path(withr::local_tempdir(), "missing")), 0)
+})
+
+test_that("environment variables override the config file", {
+  path <- file.path(withr::local_tempdir(), ".gofigr")
+  writeLines('{"api_key": "key-from-file", "workspace": "ws-from-file", "url": "https://file.test"}', path)
+  withr::local_envvar(GF_API_KEY = "key-from-env", GF_URL = NA, GF_USERNAME = NA, GF_PASSWORD = NA,
+                      GF_WORKSPACE = NA)
+  config <- read_config(path = path)
+  expect_equal(config$api_key, "key-from-env")
+  expect_equal(config$workspace, "ws-from-file")
+  expect_equal(config$url, "https://file.test")
+})
+
+
+test_that("current_script_path reads the script from the command line", {
+  expect_equal(current_script_path(c("R", "--no-echo", "--file=analysis/run.R", "--args", "x")),
+               "analysis/run.R")
+  expect_equal(current_script_path(c("R", "--file=my~+~dir/run~+~me.R")), "my dir/run me.R")
+  expect_equal(current_script_path(c("R", "-f", "run.R")), "run.R")
+  expect_null(current_script_path(c("R", "--interactive")))
+  expect_null(current_script_path(c("R", "-f")))
+})
+
+test_that("current_script_path prefers a file being sourced", {
+  script <- file.path(withr::local_tempdir(), "sourced.R")
+  writeLines("found <- current_script_path(c('R', '--file=outer.R'))", script)
+  env <- new.env(parent = environment(current_script_path))
+  source(script, local = env)
+  expect_equal(env$found, script)
+})

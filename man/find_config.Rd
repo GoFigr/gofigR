@@ -4,7 +4,7 @@
 \alias{find_config}
 \title{Finds the .gofigr config file in current directory or any of the
 parent directories. If the file cannot be found, will also check
-CONFIG_PATH.}
+default_config_path().}
 \usage{
 find_config(start_dir = NULL)
 }
@@ -18,5 +18,5 @@ path to .gofigr, or NULL if not found
 \description{
 Finds the .gofigr config file in current directory or any of the
 parent directories. If the file cannot be found, will also check
-CONFIG_PATH.
+default_config_path().
 }

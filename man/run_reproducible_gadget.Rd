@@ -29,6 +29,9 @@ run_reproducible_gadget(
 
 \item{viewer}{Shiny viewer function, or NULL for default dialogViewer}
 }
+\value{
+the value the gadget returns when it is closed
+}
 \description{
 Run the Shiny gadget for interactive clean room exploration.
 }

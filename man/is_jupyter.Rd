@@ -6,6 +6,9 @@
 \usage{
 is_jupyter()
 }
+\value{
+TRUE if the code is running in a Jupyter kernel, FALSE otherwise
+}
 \description{
 TRUE when running inside a Jupyter kernel (IRkernel).
 }

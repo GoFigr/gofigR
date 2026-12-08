@@ -28,8 +28,43 @@ get_interactive_context <- function() {
 }
 
 #' TRUE when running inside a Jupyter kernel (IRkernel).
+#'
+#' @return TRUE if the code is running in a Jupyter kernel, FALSE otherwise
 is_jupyter <- function() {
   "IRkernel" %in% loadedNamespaces()
+}
+
+#' Path of the script being run, or NULL if it cannot be determined.
+#'
+#' Looks for a file being \code{source()}d first (the innermost one), then for
+#' the script given to \code{Rscript} or \code{R -f} on the command line.
+#'
+#' @param args command-line arguments of the R process
+#'
+#' @return path to the script as it was given, or NULL
+#' @noRd
+current_script_path <- function(args=commandArgs(trailingOnly=FALSE)) {
+  # source() keeps the path of the file it is evaluating in `ofile`
+  for(frame in rev(sys.frames())) {
+    ofile <- get0("ofile", envir=frame, inherits=FALSE)
+    if(is.character(ofile) && length(ofile) == 1) {
+      return(ofile)
+    }
+  }
+
+  # Rscript script.R is run as R --file=script.R, with spaces written as ~+~
+  file_arg <- grep("^--file=", args, value=TRUE)
+  if(length(file_arg) > 0) {
+    return(gsub("~+~", " ", sub("^--file=", "", file_arg[1]), fixed=TRUE))
+  }
+
+  # R -f script.R
+  flag <- which(args == "-f")
+  if(length(flag) > 0 && flag[1] < length(args)) {
+    return(args[flag[1] + 1])
+  }
+
+  return(NULL)
 }
 
 #' Gets the execution context: input path, chunk code, and other metadata.
@@ -56,7 +91,7 @@ get_execution_context <- function() {
                 metadata=list(context='jupyter')))
   } else if(!interactive()) {
     # Running in a script
-    return(list(input_path=scriptName::current_filename(),
+    return(list(input_path=current_script_path(),
                 chunk_code=NULL,
                 metadata=list(context='script')))
   } else if(interactive() && rstudioapi::isAvailable()) {

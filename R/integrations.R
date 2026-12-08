@@ -390,6 +390,12 @@ annotate <- function(rev_bare, plot_obj, figure_name,
 
   data <- list(make_text_data("sessionInfo", paste0(info, collapse="\n")))
 
+  # Plot object as RDS file
+  if(!is.null(plot_obj)) {
+    data <- append(data, list(capture_rds(plot_obj,
+                             paste0(default_if_null(figure_name, "plot_object"), ".RDS"))))
+  }
+
   # Resolve data: explicit data= takes priority, then auto-extract from ggplot
   capture_df <- NULL
   capture_other <- NULL
