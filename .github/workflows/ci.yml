@@ -6,14 +6,21 @@ on:
   pull_request:
     branches: [main, master, develop]
 
+# A newer push to the same branch or pull request replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     name: Build and Test
     runs-on: ubuntu-latest
     container:
-      # Use Rocker verse image with R 4.3, LaTeX, and many system dependencies pre-installed
-      # This avoids having to install all the system libraries separately
-      image: rocker/verse:4.3
+      # Rocker verse image: R, LaTeX and many system dependencies pre-installed,
+      # which avoids installing the system libraries separately. The 4.6 tag
+      # follows 4.6.x patch releases; bump it when a new minor version of R
+      # comes out.
+      image: rocker/verse:4.6
     
     steps:
       - name: Checkout code
@@ -27,19 +34,11 @@ jobs:
 
       - name: Configure R repositories
         run: |
-          # Use public RSPM for binary packages
-          echo 'options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/jammy/latest"))' >> ~/.Rprofile
-
-      - name: Cache R packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.R/library
-            ~/.R/Microsoft*
-            ~/.R/renv
-          key: ${{ runner.os }}-r-${{ hashFiles('DESCRIPTION') }}
-          restore-keys: |
-            ${{ runner.os }}-r-
+          # Posit Package Manager serves pre-built binaries per Ubuntu release,
+          # so the URL has to name the image's release (noble, jammy, ...).
+          . /etc/os-release
+          echo "options(repos = c(CRAN = \"https://packagemanager.posit.co/cran/__linux__/${VERSION_CODENAME}/latest\"))" >> ~/.Rprofile
+          cat ~/.Rprofile
 
       - name: Install missing system dependencies
         run: |
@@ -49,16 +48,21 @@ jobs:
             libharfbuzz-dev \
             libfribidi-dev || true
 
+      - name: Install missing LaTeX packages
+        run: |
+          # R CMD check builds the PDF manual; since R 4.6 its Rd.sty needs
+          # amsfonts, which the image's TeX Live does not include.
+          tlmgr install amsfonts
+
       - name: Install R dependencies
         run: |
-          # Use parallel compilation and show only last 50 lines of output to reduce log size
-          Rscript -e "options(Ncpus = parallel::detectCores())" \
-            -e "install.packages(c('remotes', 'roxygen2', 'devtools', 'testthat'), repos = getOption('repos'), quiet = TRUE, Ncpus = parallel::detectCores())" \
+          # Current build tools.
+          Rscript -e "install.packages(c('roxygen2', 'devtools', 'testthat'), quiet = TRUE, Ncpus = parallel::detectCores())" \
             2>&1 | tail -50
-          # Install all dependencies including Suggests (needed for tests, e.g. torchvision)
-          Rscript -e "options(Ncpus = parallel::detectCores())" \
-            -e "remotes::install_deps(dependencies = c('Depends', 'Imports', 'LinkingTo', 'Suggests'), repos = getOption('repos'), quiet = TRUE, upgrade = 'never', Ncpus = parallel::detectCores())" \
-            2>&1 | tail -50
+          # What DESCRIPTION names (including Suggests, needed for the tests)
+          # and the hard dependencies beneath it; see the script for why this
+          # is not remotes::install_deps().
+          Rscript .github/install_deps.R --upgrade
 
       - name: Build package (Step 1)
         run: |

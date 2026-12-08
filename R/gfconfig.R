@@ -246,7 +246,7 @@ gfconfig <- function(url=NULL, max_attempts=3) {
                  workspace=worx_id,
                  url=api_url)
 
-  config_path <- CONFIG_PATH
+  config_path <- default_config_path()
   fileConn <- file(config_path)
   write(jsonlite::toJSON(config, auto_unbox=TRUE, pretty=TRUE), fileConn)
   close(fileConn)

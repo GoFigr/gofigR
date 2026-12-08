@@ -259,6 +259,16 @@ build_metadata <- function(input_path, metadata) {
     total_metadata$git <- git_info
   }
 
+  # Session-wide extra metadata, e.g. set by the GoFigr canvas before each
+  # cell runs: options(gofigR.metadata=list(cell_id=..., notebook_id=...)).
+  # Explicit per-call metadata below takes precedence.
+  extra <- getOption("gofigR.metadata")
+  if(is.list(extra)) {
+    for(name in names(extra)) {
+      total_metadata[[name]] <- extra[[name]]
+    }
+  }
+
   for(name in names(metadata)) {
     if("knitr_strict_list" %in% class(metadata[[name]])) {
       total_metadata[[name]] <- do.call(list, metadata[[name]])
@@ -379,6 +389,12 @@ annotate <- function(rev_bare, plot_obj, figure_name,
   info <- utils::capture.output({base::print(sess)})
 
   data <- list(make_text_data("sessionInfo", paste0(info, collapse="\n")))
+
+  # Plot object as RDS file
+  if(!is.null(plot_obj)) {
+    data <- append(data, list(capture_rds(plot_obj,
+                             paste0(default_if_null(figure_name, "plot_object"), ".RDS"))))
+  }
 
   # Resolve data: explicit data= takes priority, then auto-extract from ggplot
   capture_df <- NULL
@@ -772,18 +788,30 @@ publish <- function(plot_obj,
                                       new_data=append(image_data, other_data),
                                       assets=unname(gf_opts$assets),
                                       is_clean_room=is_clean_room)
-  file.remove(png_path)
 
   debug_message(paste0("Ending publish. Devices: ", paste0(names(grDevices::dev.list()), collapse=", ")))
-
-  if(show) {
-    display(rev, plot_obj)
-  }
 
   class(rev) <- "gofigr_revision"
   rev$client <- gf_opts$client
 
-  gf_print_url(get_revision_url(rev), paste0("Published at ", get_revision_url(rev)))
+  # In Jupyter the figure is shown as one rich output (image + widget +
+  # the GoFigr mime type) rather than drawn on the kernel's device, which
+  # would re-enter the auto-publish hooks. Elsewhere it is plotted.
+  shown_in_jupyter <- FALSE
+  watermarked_path <- if(!is.null(watermark_data)) watermark_data$png_path else NULL
+  if(show && is_jupyter()) {
+    shown_in_jupyter <- jupyter_display_revision(rev, fig_name, png_path, watermarked_path, image_formats)
+  } else if(show) {
+    display(rev, plot_obj)
+  }
+  file.remove(png_path)
+  if(!is.null(watermarked_path) && file.exists(watermarked_path)) {
+    file.remove(watermarked_path)
+  }
+
+  if(!shown_in_jupyter) {
+    gf_print_url(get_revision_url(rev), paste0("Published at ", get_revision_url(rev)))
+  }
 
   return(invisible(rev))
 }
@@ -982,13 +1010,21 @@ read_delim <- wrap_reader(readr::read_delim)
 #'
 #' @returns data frame
 #' @export
-read.xlsx <- wrap_reader(openxlsx::read.xlsx)
+read.xlsx <- function(path, ...) {
+  if(!requireNamespace("openxlsx", quietly=TRUE)) {
+    stop("read.xlsx() needs the 'openxlsx' package. ",
+         "Install it with install.packages('openxlsx').", call.=FALSE)
+  }
+  openxlsx::read.xlsx(sync_file(path), ...)
+}
 
 
 #' Enables GoFigr in the current R/Rmd file.
 #'
-#' @param auto_publish will publish all plots automatically if TRUE. Note
-#'  that setting this option will re-assign plot() and print() in the global environment.
+#' @param auto_publish will publish all plots automatically if TRUE. In a
+#'  Jupyter notebook (IRkernel) this hooks the kernel's display, so every plot
+#'  a cell shows is published. Elsewhere it re-assigns print() in the global
+#'  environment, which is unreliable and deprecated: prefer explicit publish().
 #' @param analysis_api_id Analysis API ID (if analysis_name is NULL)
 #' @param analysis_name Analysis name (if analysis_api_id is NULL)
 #' @param workspace API ID of the workspace
@@ -1099,6 +1135,7 @@ enable <- function(auto_publish=FALSE,
     debug <- debug
     show <- show
     auto_assign <- auto_assign
+    auto_publish <- auto_publish
     assets <- list()
     short_id_prefix <- sid_prefix
     short_id_counter <- 0L
@@ -1108,14 +1145,30 @@ enable <- function(auto_publish=FALSE,
 
   intercept_on()
   if(auto_publish) {
-    intercept_base()
+    if(is_jupyter()) {
+      if(!install_jupyter_hooks()) {
+        auto_publish <- FALSE
+        opts <- get_options()
+        opts$auto_publish <- FALSE
+      }
+    } else {
+      intercept_base()
+    }
   }
 
   # Print startup summary
-  message(paste0("\033[1mGoFigr active\033[22m. ",
-                 "Workspace: ", worx$name, ". ",
-                 "Analysis: ", ana$name, ". ",
-                 "Auto-publish: ", auto_publish, "."))
+  shown <- FALSE
+  if(is_jupyter()) {
+    shown <- jupyter_display_html(startup_widget_html(worx, ana, auto_publish, gf),
+                                  text = paste0("GoFigr active. Workspace: ", worx$name,
+                                                ". Analysis: ", ana$name, "."))
+  }
+  if(!shown) {
+    message(paste0("\033[1mGoFigr active\033[22m. ",
+                   "Workspace: ", worx$name, ". ",
+                   "Analysis: ", ana$name, ". ",
+                   "Auto-publish: ", auto_publish, "."))
+  }
 
   return(invisible(get_options()))
 }

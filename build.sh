@@ -4,7 +4,9 @@ git rm -f man/*Rd
 rm -f man/*Rd
 
 set -e
-R -e "remotes::install_deps(dependencies=TRUE)"
+# Installs missing dependencies only; see the script for why this is not
+# remotes::install_deps().
+Rscript .github/install_deps.R roxygen2
 R -e "roxygen2::roxygenize(clean=TRUE)"
 git add man/*Rd
 export _R_CHECK_DEPENDS_ONLY_=true
