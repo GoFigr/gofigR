@@ -1,6 +1,8 @@
-/* GoFigr: refreshes the review status shown under figures embedded in a report.
-   The figure and the status as of publishing are plain HTML and need none of
-   this. If the request below fails, they are left as they are. */
+/* GoFigr: brings figures embedded in a report up to date. It refreshes the
+   review status shown under each figure and, for a figure with an interactive
+   version, swaps that in for the static image once it has rendered. The static
+   image and the status as of publishing are plain HTML and need none of this:
+   whatever fails here, they are left as they are. */
 (function () {
   if (window.__gofigrEmbedStatus) { return; }
   window.__gofigrEmbedStatus = true;
@@ -59,6 +61,55 @@
       .then(function () { clearTimeout(timer); });
   }
 
+  /* Interactive figures. The interactive version is a whole HTML document,
+     kept as inert text next to the static image. It is loaded into a frame
+     laid invisibly over the image, where it can fetch what it needs (e.g.
+     the plotting library). Only when the document reports that it rendered
+     is the image replaced, so a reader without a connection keeps the image. */
+  function load(figure) {
+    var source = figure.querySelector('script[data-gofigr-interactive]');
+    var fallback = figure.querySelector('[data-gofigr-static]');
+    if (!source || !fallback) { return; }
+
+    var html;
+    try { html = JSON.parse(source.textContent); } catch (e) { return; }
+    if (typeof html !== 'string') { return; }
+
+    var frame = document.createElement('iframe');
+    /* No allow-same-origin: the document cannot reach into the report. */
+    frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads');
+    frame.setAttribute('data-gofigr-frame', '');
+    frame.setAttribute('title', fallback.getAttribute('alt') || 'Interactive figure');
+    frame.style.cssText = 'position:absolute;top:0;left:0;width:100%;border:0;opacity:0;pointer-events:none;' +
+      'height:' + Math.max(fallback.offsetHeight, 200) + 'px';
+    figure.style.position = 'relative';
+    figure.setAttribute('data-gofigr-interactive-state', 'loading');
+    frame.srcdoc = html;
+    fallback.parentNode.insertBefore(frame, fallback.nextSibling);
+  }
+
+  function activate(frame, height) {
+    var figure = frame.parentNode;
+    if (!figure || figure.getAttribute('data-gofigr-interactive-state') === 'ready') { return; }
+    var fallback = figure.querySelector('[data-gofigr-static]');
+    if (fallback) {
+      /* The figure box is sized by the image; keep that width once the image is gone. */
+      figure.style.width = fallback.getBoundingClientRect().width + 'px';
+      fallback.style.display = 'none';
+    }
+    frame.style.cssText = 'display:block;width:100%;border:0;height:' + Math.max(height, 100) + 'px';
+    figure.setAttribute('data-gofigr-interactive-state', 'ready');
+  }
+
+  function onMessage(event) {
+    var data = event.data;
+    if (!data || data.gofigr !== 'interactive-ready' || typeof data.height !== 'number') { return; }
+    var frames = document.querySelectorAll('iframe[data-gofigr-frame]');
+    for (var i = 0; i < frames.length; i++) {
+      if (frames[i].contentWindow === event.source) { activate(frames[i], data.height); }
+    }
+  }
+
   function run() {
     var figures = document.querySelectorAll('[data-gofigr-status-url]');
     for (var i = 0; i < figures.length; i++) {
@@ -66,6 +117,13 @@
         figures[i].setAttribute('data-gofigr-live', 'pending');
         refresh(figures[i]);
       }
+    }
+
+    window.addEventListener('message', onMessage);
+    var sources = document.querySelectorAll('script[data-gofigr-interactive]');
+    for (var j = 0; j < sources.length; j++) {
+      var figure = sources[j].parentNode;
+      if (figure && !figure.getAttribute('data-gofigr-interactive-state')) { load(figure); }
     }
   }
 
