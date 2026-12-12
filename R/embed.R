@@ -114,7 +114,9 @@ embed_band_html <- function(rev, review, as_of) {
     return(paste0("<figcaption style=\"", EMBED_BAND_STYLE, "\">", link, "</figcaption>"))
   }
 
-  day <- sub("^0", "", format(as_of, "%d %b %Y", tz = "UTC"))
+  # The date as the report's author saw it (local time); the exact moment is
+  # in data-gofigr-as-of.
+  day <- sub("^0", "", format(as_of, "%d %b %Y"))
   paste0("<figcaption style=\"", EMBED_BAND_STYLE, "\">",
          "<span data-gofigr-dot style=\"flex:none;width:8px;height:8px;border-radius:50%;background:",
          REVIEW_STATUS_COLORS[[review$status]], "\"></span>",

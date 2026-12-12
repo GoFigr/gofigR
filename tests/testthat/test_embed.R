@@ -3,7 +3,7 @@
 PNG_BYTES <- as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4))
 PNG_B64 <- base64enc::base64encode(PNG_BYTES)
 WATERMARKED_B64 <- base64enc::base64encode(c(PNG_BYTES, as.raw(9)))
-STATUS_URL <- "https://api.example/embed/v1/status/k1.abc.def"
+STATUS_URL <- "https://api.example/api/embed/v1/status/k1.abc.def"
 
 fake_client <- function() {
   gf <- new.env()
