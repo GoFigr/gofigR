@@ -88,13 +88,15 @@
     fallback.parentNode.insertBefore(frame, fallback.nextSibling);
   }
 
-  function activate(frame, height) {
+  function activate(frame, height, width) {
     var figure = frame.parentNode;
     if (!figure || figure.getAttribute('data-gofigr-interactive-state') === 'ready') { return; }
     var fallback = figure.querySelector('[data-gofigr-static]');
     if (fallback) {
-      /* The figure box is sized by the image; keep that width once the image is gone. */
-      figure.style.width = fallback.getBoundingClientRect().width + 'px';
+      /* The figure box is sized by the image; keep that width once the image is gone,
+         or more if the interactive figure is wider. The box never outgrows the page:
+         its max-width still applies. */
+      figure.style.width = Math.max(fallback.getBoundingClientRect().width, width || 0) + 'px';
       fallback.style.display = 'none';
     }
     frame.style.cssText = 'display:block;width:100%;border:0;height:' + Math.max(height, 100) + 'px';
@@ -106,7 +108,9 @@
     if (!data || data.gofigr !== 'interactive-ready' || typeof data.height !== 'number') { return; }
     var frames = document.querySelectorAll('iframe[data-gofigr-frame]');
     for (var i = 0; i < frames.length; i++) {
-      if (frames[i].contentWindow === event.source) { activate(frames[i], data.height); }
+      if (frames[i].contentWindow === event.source) {
+        activate(frames[i], data.height, typeof data.width === 'number' ? data.width : 0);
+      }
     }
   }
 
