@@ -405,7 +405,7 @@ gofigr_make_handler <- function(name, method) {
       stop("No username, password or API key supplied.")
     }
 
-    if(res$status_code != expected_status_code) {
+    if(!(res$status_code %in% expected_status_code)) {
       stop(paste0("Request to ", full_url, " returned ", res$status_code,
                   ": ",
                   rawToChar(res$content)))
@@ -418,8 +418,8 @@ gofigr_make_handler <- function(name, method) {
 #' Wrapper for httr::GET that automatically handles authentication.
 #' @param gf configured GoFigr client
 #' @param url URL to make the request to, relative to the API URL e.g. user/
-#' @param expected_status_code expected HTTP response code. We will throw
-#'  an exception if it differs.
+#' @param expected_status_code expected HTTP response code, or a vector of
+#'  acceptable codes. We will throw an exception if the response has another.
 #' @param ... passed to the httr request function
 #' @return result of calling the underlying httr request function
 #' @export
@@ -428,8 +428,8 @@ gofigr_GET <- gofigr_make_handler("GET", httr::GET)
 #' Wrapper for httr::POST that automatically handles authentication.
 #' @param gf configured GoFigr client
 #' @param url URL to make the request to, relative to the API URL e.g. user/
-#' @param expected_status_code expected HTTP response code. We will throw
-#'  an exception if it differs.
+#' @param expected_status_code expected HTTP response code, or a vector of
+#'  acceptable codes. We will throw an exception if the response has another.
 #' @param ... passed to the httr request function
 #' @return result of calling the underlying httr request function
 #' @export
@@ -438,8 +438,8 @@ gofigr_POST <- gofigr_make_handler("POST", httr::POST)
 #' Wrapper for httr::PUT that automatically handles authentication.
 #' @param gf configured GoFigr client
 #' @param url URL to make the request to, relative to the API URL e.g. user/
-#' @param expected_status_code expected HTTP response code. We will throw
-#'  an exception if it differs.
+#' @param expected_status_code expected HTTP response code, or a vector of
+#'  acceptable codes. We will throw an exception if the response has another.
 #' @param ... passed to the httr request function
 #' @return result of calling the underlying httr request function
 #' @export
@@ -448,8 +448,8 @@ gofigr_PUT <- gofigr_make_handler("PUT", httr::PUT)
 #' Wrapper for httr::PATCH that automatically handles authentication.
 #' @param gf configured GoFigr client
 #' @param url URL to make the request to, relative to the API URL e.g. user/
-#' @param expected_status_code expected HTTP response code. We will throw
-#'  an exception if it differs.
+#' @param expected_status_code expected HTTP response code, or a vector of
+#'  acceptable codes. We will throw an exception if the response has another.
 #' @param ... passed to the httr request function
 #' @return result of calling the underlying httr request function
 #' @export
@@ -458,8 +458,8 @@ gofigr_PATCH <- gofigr_make_handler("PATCH", httr::PATCH)
 #' Wrapper for httr::DELETE that automatically handles authentication.
 #' @param gf configured GoFigr client
 #' @param url URL to make the request to, relative to the API URL e.g. user/
-#' @param expected_status_code expected HTTP response code. We will throw
-#'  an exception if it differs.
+#' @param expected_status_code expected HTTP response code, or a vector of
+#'  acceptable codes. We will throw an exception if the response has another.
 #' @param ... passed to the httr request function
 #' @return result of calling the underlying httr request function
 #' @export

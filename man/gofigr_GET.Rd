@@ -11,8 +11,8 @@ gofigr_GET(gf, url, expected_status_code = 200, ...)
 
 \item{url}{URL to make the request to, relative to the API URL e.g. user/}
 
-\item{expected_status_code}{expected HTTP response code. We will throw
-an exception if it differs.}
+\item{expected_status_code}{expected HTTP response code, or a vector of
+acceptable codes. We will throw an exception if the response has another.}
 
 \item{...}{passed to the httr request function}
 }

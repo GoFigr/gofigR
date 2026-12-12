@@ -1,3 +1,14 @@
+# gofigR (development version)
+
+* `embed_html()`: embed a published figure in an HTML report as a static
+  image, with a band showing its review status (Unchecked, Approved, Approval
+  revoked) that refreshes from GoFigr when the report is opened and falls back
+  to the status at generation when GoFigr cannot be reached. `get_review()`
+  reads the status; `embed_script()` returns the refresh script for pages that
+  place it once.
+* `gofigr_GET()` and the other request helpers accept a vector of acceptable
+  status codes.
+
 # gofigR 2.1.0
 
 * Jupyter (IRkernel) support: `enable(auto_publish = TRUE)` hooks the kernel's
